@@ -1,0 +1,1156 @@
+/* ================================================================ redesigned panel (20.11)
+   Two modes (Demo / Settings), pipeline-ordered sections, one control anatomy, a debug drawer.
+   Every size goes through --fs (text) or --sp (boxes), defined in styles.css. */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.wide {
+  width: 100%;
+}
+
+/* ---------- layout with drawer */
+
+.layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* One column that never grows past the viewport: without minmax(0, …) the implicit column
+     sizes to the widest child's min-content and the page scrolls sideways on phones. */
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+
+.layout > * {
+  min-width: 0;
+}
+
+.layout.with-drawer {
+  grid-template-rows: auto minmax(0, 1fr) min(44vh, calc(360px * var(--sp)));
+}
+
+.workspace {
+  min-height: 0;
+}
+
+/* ---------- panel top: mode switch + search */
+
+.panel-top {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--sp));
+  padding: calc(14px * var(--sp)) calc(20px * var(--sp)) calc(12px * var(--sp));
+  border-bottom: 1px solid var(--border);
+}
+
+.mode-switch {
+  border-radius: calc(10px * var(--sp));
+}
+
+.mode-switch button {
+  padding: calc(9px * var(--sp)) 0;
+  font-size: calc(14px * var(--fs));
+  font-weight: 600;
+}
+
+.search {
+  font: inherit;
+  font-size: calc(13.5px * var(--fs));
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: calc(9px * var(--sp));
+  padding: calc(8px * var(--sp)) calc(12px * var(--sp));
+}
+
+.search:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.panel-body {
+  padding: 0 calc(20px * var(--sp)) calc(24px * var(--sp));
+}
+
+.panel-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: calc(8px * var(--sp)) calc(20px * var(--sp));
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- settings: section nav + sections */
+
+.section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--sp));
+  padding: calc(12px * var(--sp)) 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.section-nav a {
+  font-size: calc(12.5px * var(--fs));
+  color: var(--muted);
+  text-decoration: none;
+  padding: calc(5px * var(--sp)) calc(10px * var(--sp));
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.section-nav a:hover,
+.section-nav a:focus-visible {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.settings-section {
+  padding: calc(18px * var(--sp)) 0 calc(10px * var(--sp));
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: calc(60px * var(--sp));
+}
+
+.settings-section:not(:has(.field)) {
+  display: none;
+}
+
+.settings-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings-section-head h3 {
+  margin: 0;
+  font-size: calc(15px * var(--fs));
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-dot,
+.field-dot {
+  width: calc(7px * var(--sp));
+  height: calc(7px * var(--sp));
+  border-radius: 50%;
+  background: var(--accent-2);
+  flex-shrink: 0;
+}
+
+.section-summary {
+  margin: calc(4px * var(--sp)) 0 calc(10px * var(--sp));
+  color: var(--muted);
+  font-size: calc(12.5px * var(--fs));
+  line-height: 1.5;
+}
+
+.field-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(230px * var(--sp)), 1fr));
+  gap: calc(4px * var(--sp)) calc(22px * var(--sp));
+}
+
+.field-list > .block,
+.field-list > .field:has(.segmented),
+.field-list > .advanced-intro {
+  grid-column: 1 / -1;
+}
+
+details.advanced {
+  margin-top: calc(6px * var(--sp));
+}
+
+details.advanced > summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: calc(12.5px * var(--fs));
+  color: var(--accent);
+  padding: calc(8px * var(--sp)) 0;
+}
+
+details.advanced > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.advanced > summary::before {
+  content: '\25B8\00A0';
+}
+
+details.advanced[open] > summary::before {
+  content: '\25BE\00A0';
+}
+
+.no-results {
+  color: var(--muted);
+  font-size: calc(12.5px * var(--fs));
+  padding: calc(10px * var(--sp)) 0;
+}
+
+/* ---------- one control anatomy */
+
+.field {
+  padding: calc(8px * var(--sp));
+  margin: 0 calc(-8px * var(--sp));
+  border-radius: calc(8px * var(--sp));
+  transition: background 0.12s;
+}
+
+.field:hover,
+.field:focus-within {
+  background: rgba(91, 140, 255, 0.07);
+}
+
+.field.disabled {
+  opacity: 0.55;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--sp));
+  min-height: calc(30px * var(--sp));
+}
+
+.field .field-dot {
+  visibility: hidden;
+}
+
+.field.modified .field-dot {
+  visibility: visible;
+}
+
+.field-label {
+  font-size: calc(13.5px * var(--fs));
+  color: var(--text);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.field-control {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.field-reset {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  padding: 0 calc(4px * var(--sp));
+  font-size: calc(14px * var(--fs));
+  line-height: 1;
+  visibility: hidden;
+}
+
+.field.modified .field-reset {
+  visibility: visible;
+}
+
+.field-reset:hover {
+  color: var(--accent-2);
+}
+
+.field-help {
+  margin: calc(4px * var(--sp)) 0 0;
+  font-size: calc(12px * var(--fs));
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.rebuild-note {
+  color: #ffb36b;
+  white-space: nowrap;
+}
+
+.info {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: calc(17px * var(--sp));
+  height: calc(17px * var(--sp));
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  color: var(--muted);
+  font-size: calc(10.5px * var(--fs));
+  font-style: italic;
+  font-weight: 700;
+  cursor: help;
+  flex-shrink: 0;
+}
+
+.info:hover::after,
+.info:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(calc(320px * var(--sp)), 70vw);
+  padding: calc(10px * var(--sp)) calc(12px * var(--sp));
+  border-radius: calc(8px * var(--sp));
+  background: #1b2440;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: calc(12.5px * var(--fs));
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.5;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.num-field {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--sp));
+  cursor: ew-resize;
+}
+
+.num-field .num {
+  width: calc(64px * var(--sp));
+  cursor: text;
+}
+
+.range {
+  width: 100%;
+  margin-top: calc(4px * var(--sp));
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switch-track {
+  width: calc(42px * var(--sp));
+  height: calc(24px * var(--sp));
+  border-radius: 999px;
+  background: var(--border);
+  position: relative;
+  transition: background 0.15s;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: calc(3px * var(--sp));
+  left: calc(3px * var(--sp));
+  width: calc(18px * var(--sp));
+  height: calc(18px * var(--sp));
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--accent);
+}
+
+.switch input:checked + .switch-track::after {
+  transform: translateX(calc(18px * var(--sp)));
+}
+
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+.field .segmented {
+  margin-top: calc(6px * var(--sp));
+}
+
+/* ---------- blocks: presets, per-reel table, curve */
+
+.block-title {
+  font-size: calc(13px * var(--fs));
+  color: var(--text);
+  margin-bottom: calc(8px * var(--sp));
+}
+
+.muted {
+  color: var(--muted);
+  font-size: calc(11.5px * var(--fs));
+  margin-left: 6px;
+}
+
+.preset {
+  font-size: calc(13px * var(--fs));
+  padding: calc(9px * var(--sp)) calc(10px * var(--sp));
+}
+
+.per-reel-scroll {
+  overflow-x: auto;
+}
+
+.per-reel-table {
+  border-collapse: collapse;
+  font-size: calc(12.5px * var(--fs));
+}
+
+.per-reel-table th,
+.per-reel-table td {
+  padding: calc(4px * var(--sp));
+  text-align: center;
+  white-space: nowrap;
+}
+
+.per-reel-table tbody th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+  padding-right: calc(10px * var(--sp));
+}
+
+.per-reel-table .selected {
+  background: rgba(79, 209, 255, 0.12);
+}
+
+.reel-pick {
+  min-width: calc(34px * var(--sp));
+  padding: calc(4px * var(--sp)) 0;
+  font-size: calc(12.5px * var(--fs));
+}
+
+.reel-pick[aria-pressed='true'] {
+  background: #4fd1ff;
+  color: #04121c;
+  border-color: #4fd1ff;
+}
+
+.cell-input {
+  width: calc(58px * var(--sp));
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: calc(4px * var(--sp));
+  text-align: center;
+}
+
+.curve-actions {
+  display: flex;
+  gap: calc(8px * var(--sp));
+  align-items: center;
+  margin-top: calc(6px * var(--sp));
+}
+
+.curve-actions .path-out {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inline-select {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: calc(12.5px * var(--fs));
+  margin-bottom: calc(6px * var(--sp));
+}
+
+/* ---------- demo mode */
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: calc(18px * var(--sp));
+  padding-top: calc(16px * var(--sp));
+}
+
+.demo-intro h2 {
+  margin: 0 0 calc(6px * var(--sp));
+  font-size: calc(17px * var(--fs));
+}
+
+.demo-intro p {
+  margin: 0 0 calc(12px * var(--sp));
+  color: var(--muted);
+  font-size: calc(13px * var(--fs));
+}
+
+.pipeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(200px * var(--sp)), 1fr));
+  gap: calc(6px * var(--sp));
+}
+
+.pipeline li {
+  display: flex;
+  gap: calc(8px * var(--sp));
+  align-items: flex-start;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: calc(8px * var(--sp));
+  padding: calc(8px * var(--sp)) calc(10px * var(--sp));
+  font-size: calc(12.5px * var(--fs));
+  color: var(--muted);
+}
+
+.pipeline b {
+  color: var(--text);
+}
+
+.pipeline-step {
+  flex-shrink: 0;
+  width: calc(20px * var(--sp));
+  height: calc(20px * var(--sp));
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: calc(11px * var(--fs));
+  font-weight: 700;
+}
+
+.demo-heading {
+  margin: 0 0 calc(10px * var(--sp));
+  font-size: calc(13px * var(--fs));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-2);
+}
+
+/* ---------- footer drawer toggle */
+
+.drawer-toggle {
+  margin-left: auto;
+  font-size: calc(12.5px * var(--fs));
+  padding: calc(5px * var(--sp)) calc(12px * var(--sp));
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.drawer-toggle.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- debug drawer */
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.drawer-bar {
+  display: flex;
+  align-items: center;
+  gap: calc(12px * var(--sp));
+  padding: calc(8px * var(--sp)) calc(16px * var(--sp));
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-tabs {
+  display: flex;
+  gap: calc(6px * var(--sp));
+}
+
+.drawer-tabs button {
+  font-size: calc(13px * var(--fs));
+  padding: calc(6px * var(--sp)) calc(12px * var(--sp));
+  background: transparent;
+}
+
+.drawer-tabs button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.drawer-hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: calc(12px * var(--fs));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 calc(20px * var(--sp)) calc(16px * var(--sp));
+}
+
+.drawer-body .section {
+  grid-template-columns: repeat(auto-fill, minmax(calc(320px * var(--sp)), 1fr));
+}
+
+@media (max-width: 900px) {
+  .layout.with-drawer {
+    grid-template-rows: auto auto auto;
+  }
+
+  .drawer {
+    max-height: 70vh;
+  }
+
+  .drawer-hint {
+    display: none;
+  }
+}
+
+/* Grid tracks never ask for more than the container has (very narrow phones). */
+.scenario-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(280px * var(--sp))), 1fr));
+}
+
+.section {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(200px * var(--sp))), 1fr));
+}
+
+.scenario-head {
+  flex-wrap: wrap;
+}
+
+.scenario-head h4 {
+  min-width: 0;
+}
+
+.drawer-body .section {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(320px * var(--sp))), 1fr));
+}
+
+.field-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(230px * var(--sp))), 1fr));
+}
+
+.preset-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(170px * var(--sp))), 1fr));
+}
+
+.field-list > *,
+.preset-grid > * {
+  min-width: 0;
+}
+
+/* Long choice lists wrap instead of pushing the panel wider. */
+.field .segmented {
+  flex-wrap: wrap;
+}
+
+.field .segmented button {
+  min-width: max-content;
+}
+
+/* Wide tables scroll inside their own box. */
+.field table.report {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Drawer tabs scroll sideways; the close button always stays visible. */
+.drawer-tabs {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.drawer-tabs button {
+  flex-shrink: 0;
+}
+
+.drawer-bar > .icon-button {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* ---------- landing curve: compact row + editor */
+
+.curve-editor {
+  grid-column: 1 / -1;
+  border: 1px solid var(--border);
+  border-radius: calc(10px * var(--sp));
+  background: var(--surface-2);
+}
+
+.curve-row {
+  display: flex;
+  align-items: center;
+  gap: calc(12px * var(--sp));
+  width: 100%;
+  padding: calc(8px * var(--sp)) calc(12px * var(--sp));
+  background: transparent;
+  border: none;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.curve-thumb {
+  width: calc(96px * var(--sp));
+  height: calc(44px * var(--sp));
+  flex-shrink: 0;
+  background: var(--surface);
+  border-radius: calc(6px * var(--sp));
+}
+
+.curve-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: calc(13px * var(--fs));
+}
+
+.curve-row-text span {
+  color: var(--muted);
+  font-size: calc(12px * var(--fs));
+}
+
+.curve-row-action {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: calc(13px * var(--fs));
+}
+
+.curve-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--sp));
+  padding: 0 calc(12px * var(--sp)) calc(12px * var(--sp));
+  border-top: 1px solid var(--border);
+}
+
+.curve-body > .field-help {
+  margin-top: calc(10px * var(--sp));
+}
+
+.curve-chart {
+  width: 100%;
+  height: auto;
+  max-height: calc(240px * var(--sp));
+  background: var(--surface);
+  border-radius: calc(8px * var(--sp));
+  touch-action: none;
+}
+
+.curve-target {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+
+.curve-guide {
+  stroke: var(--border);
+  stroke-dasharray: 2 3;
+}
+
+.curve-current {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 2.5;
+}
+
+.curve-compare {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  opacity: 0.8;
+}
+
+.curve-axis {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.curve-handle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 3;
+  cursor: grab;
+}
+
+.curve-handle.dragging {
+  cursor: grabbing;
+  fill: var(--accent);
+}
+
+.curve-handle:focus-visible {
+  outline: none;
+  stroke-width: 5;
+  fill: var(--accent);
+}
+
+.curve-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8px * var(--sp)) calc(16px * var(--sp));
+  font-size: calc(12px * var(--fs));
+}
+
+.curve-legend .inline-select {
+  margin: 0 0 0 auto;
+}
+
+.legend-current::before,
+.legend-compare::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 3px solid var(--accent-2);
+}
+
+.legend-compare::before {
+  border-top: 2px dashed var(--muted);
+}
+
+.curve-preview {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--sp));
+}
+
+.curve-lanes {
+  display: flex;
+  gap: calc(10px * var(--sp));
+}
+
+.curve-lane {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: calc(8px * var(--sp));
+}
+
+.lane-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--muted);
+  border-bottom: 1px dashed var(--muted);
+  opacity: 0.6;
+}
+
+.lane-cell {
+  position: absolute;
+  left: 50%;
+  margin-left: -17px;
+  border-radius: 6px;
+  background: var(--accent-2);
+  will-change: transform;
+}
+
+.curve-lane.compare .lane-cell {
+  background: transparent;
+  border: 2px dashed var(--muted);
+}
+
+.lane-label {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: calc(11px * var(--fs));
+  color: var(--muted);
+}
+
+.curve-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8px * var(--sp));
+}
+
+.curve-preview-bar .field-help {
+  margin: 0;
+}
+
+.curve-body .curve-actions {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(12.5px * var(--fs));
+  margin-right: auto;
+}
+
+.curve-body .path-out {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- no layout jumps while spinning: text that changes keeps a fixed box */
+
+/* The status grows into the hint space on its right side only: badge and buttons never move. */
+.stage-footer .renderer-badge {
+  order: 1;
+}
+
+.stage-footer .stage-hint {
+  order: 2;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-footer .status {
+  order: 3;
+  white-space: nowrap;
+}
+
+.stage-footer .drawer-toggle {
+  order: 4;
+}
+
+.actions .spin {
+  min-width: 7.2em;
+}
+
+/* ---------- calm inspector layout (the panel used to jump and look busy)
+   One column of rows, grouped under small titles. Rows never sit side by side, so a help line
+   that changes or wraps can only push the rows below it, never a neighbour column. */
+
+.panel-body {
+  container-type: inline-size;
+}
+
+.field-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.field-group {
+  margin-top: calc(14px * var(--sp));
+}
+
+.field-group:first-child {
+  margin-top: calc(4px * var(--sp));
+}
+
+.field-group:not(:has(.field)) {
+  display: none;
+}
+
+.field-group-title {
+  font-size: calc(11px * var(--fs));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-bottom: calc(6px * var(--sp));
+  margin-bottom: calc(2px * var(--sp));
+  border-bottom: 1px solid var(--border);
+}
+
+.field-list > .field + .field {
+  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 0;
+}
+
+/* Wide panel, one line per control: ● name ⓘ | slider or choice | value | ↺. Help goes below.
+   Every row uses the same columns, so sliders line up and nothing moves when values change. */
+@container (min-width: 520px) {
+  .field:not(.block) {
+    display: grid;
+    grid-template-columns: calc(14px * var(--sp)) minmax(0, 1fr) minmax(0, 1.25fr) calc(96px * var(--sp)) calc(22px * var(--sp));
+    column-gap: calc(10px * var(--sp));
+    align-items: center;
+  }
+
+  .field:not(.block) > .field-head {
+    display: contents;
+  }
+
+  .field:not(.block) .field-dot {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .field:not(.block) .field-name {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .field:not(.block) > .range {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .field:not(.block) > .segmented {
+    grid-column: 3 / 5;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .field:not(.block) .field-control {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .field:not(.block) .field-reset {
+    grid-column: 5;
+    grid-row: 1;
+  }
+
+  .field:not(.block) > .field-help {
+    grid-column: 2 / -1;
+    margin-top: calc(2px * var(--sp));
+  }
+}
+
+.field-name {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--sp));
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Absolutely positioned helpers inside the scrolling panes (hidden checkboxes, sr-only text)
+   must be clipped by those panes. Without a positioned ancestor they stretched the document to
+   ~3300px, and every scrollIntoView / focus scrolled the whole page: the screen "jumped". */
+.panel-body,
+.drawer-body {
+  position: relative;
+}
+
+@media (min-width: 901px) {
+  html,
+  body {
+    overflow: hidden;
+  }
+}
+
+/* Switches have no slider: the name takes the slider's column too and does not wrap early. */
+@container (min-width: 520px) {
+  .field:not(.block):not(:has(> .range, > .segmented)) .field-name {
+    grid-column: 2 / 4;
+  }
+}
+
+/* ---------- show code */
+
+.code-dialog {
+  width: min(calc(760px * var(--sp)), calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: calc(18px * var(--sp)) calc(20px * var(--sp));
+  border: 1px solid var(--border);
+  border-radius: calc(14px * var(--sp));
+  background: var(--surface);
+  color: var(--text);
+  flex-direction: column;
+  gap: calc(10px * var(--sp));
+}
+
+.code-dialog[open] {
+  display: flex;
+}
+
+.code-dialog::backdrop {
+  background: rgba(5, 8, 16, 0.6);
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.code-head h2 {
+  margin: 0;
+  font-size: calc(18px * var(--fs));
+}
+
+.code-dialog .field-help {
+  margin: 0;
+}
+
+.code-views {
+  align-self: flex-start;
+}
+
+.code-out {
+  margin: 0;
+  min-height: calc(160px * var(--sp));
+  max-height: 55vh;
+  overflow: auto;
+  padding: calc(12px * var(--sp)) calc(14px * var(--sp));
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: calc(10px * var(--sp));
+  font: calc(12.5px * var(--fs)) / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--sp));
+}
+
+.panel-footer-actions {
+  display: inline-flex;
+  gap: calc(16px * var(--sp));
+}
+
+/* Segmented groups clip their children (rounded corners), so their focus ring is drawn inside. */
+.segmented button:focus-visible {
+  outline-offset: -3px;
+}
+
+.curve-row:focus-visible {
+  outline-offset: -2px;
+  border-radius: calc(10px * var(--sp));
+}
+
+.code-views button {
+  white-space: nowrap;
+  text-transform: none;
+}
+
+/* Narrow screens: the hint has no room and would shrink to "C…". */
+@media (max-width: 600px) {
+  .stage-footer .stage-hint {
+    display: none;
+  }
+}
