@@ -112,7 +112,7 @@ map is in **[docs/ARCHITECTURE-MAP.md](docs/ARCHITECTURE-MAP.md)**.
     reel picked on the stage, hover outline, Reset all, Show code, Copy link and opening a shared link,
     the debug drawer and its tabs.
 - **ESLint** (typescript-eslint, React hooks): the engine may not import React or the playground.
-- **CI** (GitHub Actions, Node 20 and 22): typecheck, lint, tests and build on every push and PR.
+- **CI** (GitHub Actions, Node 22 and 24): typecheck, lint, tests and build on every push and PR.
 - **Demo deploy:** `.github/workflows/pages.yml` builds and publishes to GitHub Pages. It runs only when started by hand.
 - Every tween belongs to a `Scheduler`, so cancelling a component is one call and leaks are measurable.
 - **Production build:** the app chunk is about 110 kB; PixiJS, React and GSAP/MobX are separate vendor chunks.
