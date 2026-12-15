@@ -134,3 +134,7 @@ src/engine            no React, no DOM UI; testable headless
 src/playground        React UI; talks to the engine only through its public API
   __tests__/          interface tests (jsdom)
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
